@@ -44,7 +44,7 @@ let vermogensDoel =
 // Kleurthema van de totaalkaart
 const beschikbareKleurthemas = [
     { id: "navy", naam: "Navy & Ice", start: "#163251", eind: "#1D4267" },
-    { id: "midnight", naam: "Midnight Blue", start: "#243A67", eind: "#304F82" },
+    { id: "midnight", naam: "Midnight Blue", start: "#101A3D", eind: "#263B78" },
     { id: "forest", naam: "Forest Green", start: "#285B46", eind: "#34745A" },
     { id: "purple", naam: "Royal Purple", start: "#563D70", eind: "#70518D" },
     { id: "sand", naam: "Warm Sand", start: "#765039", eind: "#916849" },
