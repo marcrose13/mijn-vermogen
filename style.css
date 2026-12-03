@@ -1882,3 +1882,88 @@ h2 {
 .rekening-wordt-versleept {
     opacity: 0.45;
 }
+
+
+/* ==========================================
+   SALDOOTJE - KLEURTHEMA'S TOTAALKAART
+   ========================================== */
+
+.vermogen-overzicht .total-card[data-kleurthema] {
+    background: linear-gradient(
+        145deg,
+        var(--kaart-start),
+        var(--kaart-eind)
+    );
+}
+
+.vermogen-overzicht .total-card[data-kleurthema] .total-label {
+    color: var(--kaart-label);
+}
+
+.vermogen-overzicht .total-card[data-kleurthema] .doel-header {
+    color: var(--kaart-label);
+}
+
+/* Achtergrondpatroon behouden, alleen kleuren aanpassen */
+.total-card-decoration stop:nth-of-type(1) {
+    stop-color: var(--kaart-patroon-start);
+}
+
+.total-card-decoration stop:nth-of-type(2) {
+    stop-color: var(--kaart-patroon-eind);
+}
+
+/* 1. Navy & Ice */
+.total-card[data-kleurthema="navy"] {
+    --kaart-start: #163251;
+    --kaart-eind: #1D4267;
+    --kaart-label: #B8CBE2;
+    --kaart-patroon-start: #315F8B;
+    --kaart-patroon-eind: #4A7EAD;
+}
+
+/* 2. Midnight Blue */
+.total-card[data-kleurthema="midnight"] {
+    --kaart-start: #243A67;
+    --kaart-eind: #304F82;
+    --kaart-label: #D9E3F8;
+    --kaart-patroon-start: #526D9D;
+    --kaart-patroon-eind: #7893BD;
+}
+
+/* 3. Forest Green */
+.total-card[data-kleurthema="forest"] {
+    --kaart-start: #285B46;
+    --kaart-eind: #34745A;
+    --kaart-label: #D9EFE2;
+    --kaart-patroon-start: #4F8068;
+    --kaart-patroon-eind: #79A88D;
+}
+
+/* 4. Royal Purple */
+.total-card[data-kleurthema="purple"] {
+    --kaart-start: #563D70;
+    --kaart-eind: #70518D;
+    --kaart-label: #E8DCF3;
+    --kaart-patroon-start: #80649B;
+    --kaart-patroon-eind: #A58AB9;
+}
+
+/* 5. Warm Sand */
+.total-card[data-kleurthema="sand"] {
+    --kaart-start: #765039;
+    --kaart-eind: #916849;
+    --kaart-label: #F5E5D6;
+    --kaart-patroon-start: #A17A5D;
+    --kaart-patroon-eind: #C19B7B;
+}
+
+/* 6. Rose Blush */
+.total-card[data-kleurthema="rose"] {
+    --kaart-start: #855568;
+    --kaart-eind: #A16D83;
+    --kaart-label: #F4E3EB;
+    --kaart-patroon-start: #A8788E;
+    --kaart-patroon-eind: #C697AC;
+}
+
