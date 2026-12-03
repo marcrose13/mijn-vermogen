@@ -41,6 +41,34 @@ let vermogensDoel =
     ) || 0;
 
 
+// Kleurthema van de totaalkaart
+const beschikbareKleurthemas = [
+    { id: "navy", naam: "Navy & Ice", start: "#163251", eind: "#1D4267" },
+    { id: "midnight", naam: "Midnight Blue", start: "#243A67", eind: "#304F82" },
+    { id: "forest", naam: "Forest Green", start: "#285B46", eind: "#34745A" },
+    { id: "purple", naam: "Royal Purple", start: "#563D70", eind: "#70518D" },
+    { id: "sand", naam: "Warm Sand", start: "#765039", eind: "#916849" },
+    { id: "rose", naam: "Rose Blush", start: "#855568", eind: "#A16D83" }
+];
+
+let kleurthemaTotaalkaart =
+    localStorage.getItem("mijnVermogenKleurthema") || "navy";
+
+if (!beschikbareKleurthemas.some(t => t.id === kleurthemaTotaalkaart)) {
+    kleurthemaTotaalkaart = "navy";
+}
+
+function pasKleurthemaToe() {
+    const kaart = document.querySelector(".total-card");
+
+    if (kaart) {
+        kaart.setAttribute("data-kleurthema", kleurthemaTotaalkaart);
+    }
+}
+
+document.addEventListener("DOMContentLoaded", pasKleurthemaToe);
+
+
 /*
  * ==========================================
  * INSTELLINGEN OPENEN
@@ -94,6 +122,57 @@ function instellingenOpenen() {
 
 
     popup.appendChild(titel);
+    
+    
+/* KLEURTHEMA TOTAALKAART */
+
+const themaLabel = document.createElement("div");
+themaLabel.className = "instellingen-label";
+themaLabel.textContent = "Kleurthema totaalkaart";
+
+const themaKeuzes = document.createElement("div");
+themaKeuzes.style.display = "grid";
+themaKeuzes.style.gridTemplateColumns = "repeat(3, 1fr)";
+themaKeuzes.style.gap = "10px";
+themaKeuzes.style.marginBottom = "22px";
+
+beschikbareKleurthemas.forEach(function(thema) {
+    const knop = document.createElement("button");
+    knop.type = "button";
+    knop.style.background = `linear-gradient(135deg, ${thema.start}, ${thema.eind})`;
+    knop.style.color = "#FFFFFF";
+    knop.style.border = kleurthemaTotaalkaart === thema.id
+        ? "3px solid var(--color-primary)"
+        : "3px solid transparent";
+    knop.style.borderRadius = "10px";
+    knop.style.padding = "12px 5px";
+    knop.style.fontSize = "11px";
+    knop.style.fontWeight = "600";
+    knop.style.cursor = "pointer";
+    knop.style.minHeight = "48px";
+    knop.textContent = thema.naam;
+
+    knop.setAttribute("aria-pressed", String(kleurthemaTotaalkaart === thema.id));
+
+    knop.addEventListener("click", function() {
+        kleurthemaTotaalkaart = thema.id;
+
+        localStorage.setItem(
+            "mijnVermogenKleurthema",
+            kleurthemaTotaalkaart
+        );
+
+        pasKleurthemaToe();
+        instellingenOpenen();
+        overlay.remove();
+    });
+
+    themaKeuzes.appendChild(knop);
+});
+
+popup.appendChild(themaLabel);
+popup.appendChild(themaKeuzes);
+
 
 /*
  * ==========================================
