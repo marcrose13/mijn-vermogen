@@ -1967,3 +1967,8 @@ h2 {
     --kaart-patroon-eind: #C697AC;
 }
 
+/* Betere leesbaarheid resterend bedrag op totaalkaart */
+.total-card .doel-tekst:not(.succes) {
+    color: var(--kaart-label);
+}
+
