@@ -571,40 +571,44 @@ popup.appendChild(grafiekLabel);
 
 popup.appendChild(historieLabel);
 
-// Backup downloaden
+// Back-up en herstel
 const backupLabel = document.createElement("div");
 backupLabel.className = "instellingen-label";
-backupLabel.textContent = "Gegevens veiligstellen";
+backupLabel.textContent = "Back-up en herstel";
+backupLabel.style.marginTop = "16px";
+backupLabel.style.marginBottom = "8px";
+
+const backupKnoppen = document.createElement("div");
+backupKnoppen.style.display = "grid";
+backupKnoppen.style.gridTemplateColumns = "1fr 1fr";
+backupKnoppen.style.gap = "10px";
+backupKnoppen.style.marginBottom = "16px";
 
 const backupButton = document.createElement("button");
 backupButton.type = "button";
 backupButton.className = "secondary-button";
-backupButton.textContent = "↓ Backup downloaden";
-
+backupButton.textContent = "↓ Download";
 backupButton.style.width = "100%";
-backupButton.style.marginBottom = "20px";
-
+backupButton.style.margin = "0";
+backupButton.style.padding = "10px 6px";
+backupButton.style.fontSize = "12px";
 backupButton.onclick = backupDownloaden;
-
-
-popup.appendChild(backupLabel);
-popup.appendChild(backupButton);
-
-// Backup terugzetten
-const herstelLabel = document.createElement("div");
-herstelLabel.className = "instellingen-label";
-herstelLabel.textContent = "Gegevens herstellen";
 
 const herstelButton = document.createElement("button");
 herstelButton.type = "button";
 herstelButton.className = "secondary-button";
-herstelButton.textContent = "↑ Backup terugzetten";
+herstelButton.textContent = "↑ Herstellen";
 herstelButton.style.width = "100%";
-herstelButton.style.marginBottom = "20px";
+herstelButton.style.margin = "0";
+herstelButton.style.padding = "10px 6px";
+herstelButton.style.fontSize = "12px";
 herstelButton.onclick = backupTerugzetten;
 
-popup.appendChild(herstelLabel);
-popup.appendChild(herstelButton);
+backupKnoppen.appendChild(backupButton);
+backupKnoppen.appendChild(herstelButton);
+
+popup.appendChild(backupLabel);
+popup.appendChild(backupKnoppen);
 
 popup.appendChild(sluitenButton);
 
