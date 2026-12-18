@@ -1616,6 +1616,8 @@ verwijderenButton.onclick = function() {
         return;
     }
 
+    saldiFinancieleMaandAfsluiten();
+
     rekeningen = rekeningen.filter(function(item) {
         return item.id !== rekening.id;
     });
@@ -1701,6 +1703,8 @@ verwijderenButton.onclick = function() {
 
         }
 
+
+        saldiFinancieleMaandAfsluiten();
 
         rekeningen.push({
 
@@ -2361,6 +2365,8 @@ verwijderenButton.onclick = function() {
         return;
     }
 
+    saldiFinancieleMaandAfsluiten();
+
     rekeningen = rekeningen.filter(function(item) {
         return item.id !== rekening.id;
     });
@@ -2452,6 +2458,10 @@ verwijderenButton.onclick = function() {
 
             }
 
+
+            if (nieuwBedrag !== oudBedrag) {
+                saldiFinancieleMaandAfsluiten();
+            }
 
             rekening.naam =
                 nieuweNaam;
@@ -2548,90 +2558,143 @@ vermogensMomentAutomatischBijwerken();
  */
 
 
+function datumAlsSleutel(datum) {
+    return datum.getFullYear() + "-" +
+        String(datum.getMonth() + 1).padStart(2, "0") + "-" +
+        String(datum.getDate()).padStart(2, "0");
+}
+
+function berekenFinancielePeriode(datum) {
+    const start = new Date(datum.getFullYear(), datum.getMonth(), startFinancieleMaand);
+    if (datum.getDate() < startFinancieleMaand) start.setMonth(start.getMonth() - 1);
+    return { start: start, sleutel: datumAlsSleutel(start) };
+}
+
+/*
+ * Sluit de vorige financiële maand af vóór een saldo wordt gewijzigd.
+ * Als er al een automatische opname in de huidige periode staat, is de
+ * oude stand niet meer betrouwbaar te reconstrueren en maken we geen
+ * onjuiste afsluitingssnapshot.
+ */
+function saldiFinancieleMaandAfsluiten() {
+    if (rekeningen.length === 0) return;
+
+    const vandaag = new Date();
+    const huidigePeriode = berekenFinancielePeriode(vandaag);
+    const startHuidigeSleutel = huidigePeriode.sleutel;
+
+    const huidigePeriodeIsAlBijgewerkt = rekeningen.some(function(rekening) {
+        return Array.isArray(rekening.saldoHistorie) &&
+            rekening.saldoHistorie.some(function(moment) {
+                return moment.automatisch === true &&
+                    moment.datum &&
+                    moment.datum >= startHuidigeSleutel;
+            });
+    });
+    if (huidigePeriodeIsAlBijgewerkt) return;
+
+    const vorigePeriodeStart = new Date(
+        huidigePeriode.start.getFullYear(),
+        huidigePeriode.start.getMonth() - 1,
+        startFinancieleMaand
+    );
+    const afsluitDatum = new Date(huidigePeriode.start);
+    afsluitDatum.setDate(afsluitDatum.getDate() - 1);
+
+    const periodeSleutel = datumAlsSleutel(vorigePeriodeStart);
+    const afsluitDatumSleutel = datumAlsSleutel(afsluitDatum);
+
+    rekeningen.forEach(function(rekening) {
+        if (!Array.isArray(rekening.saldoHistorie)) rekening.saldoHistorie = [];
+
+        const bestaatAl = rekening.saldoHistorie.some(function(moment) {
+            return moment.periodeSleutel === periodeSleutel ||
+                moment.datum === afsluitDatumSleutel;
+        });
+        if (bestaatAl) return;
+
+        rekening.saldoHistorie.push({
+            maand: periodeSleutel.slice(0, 7),
+            periodeSleutel: periodeSleutel,
+            datum: afsluitDatumSleutel,
+            bedrag: Number(rekening.bedrag) || 0,
+            automatisch: true,
+            afgesloten: true
+        });
+    });
+
+    slaRekeningenOp();
+}
+
+
 function vermogensMomentAutomatischBijwerken() {
 
     let totaal = 0;
-
     rekeningen.forEach(function(rekening) {
         totaal += Number(rekening.bedrag) || 0;
     });
 
     const vandaag = new Date();
+    const vandaagSleutel = datumAlsSleutel(vandaag);
+    const huidigePeriode = berekenFinancielePeriode(vandaag);
+    const periodeSleutel = huidigePeriode.sleutel;
+    const maandSleutel = periodeSleutel.slice(0, 7);
 
-    // Maand vastleggen als YYYY-MM
-    const maandSleutel =
-        vandaag.getFullYear() +
-        "-" +
-        String(vandaag.getMonth() + 1).padStart(2, "0");
-
-    // Per rekening het saldo van deze maand bewaren
+    // Eén actuele automatische opname per financiële maand.
+    // Afgesloten snapshots blijven altijd behouden.
     rekeningen.forEach(function(rekening) {
+        if (!Array.isArray(rekening.saldoHistorie)) rekening.saldoHistorie = [];
 
-        if (!Array.isArray(rekening.saldoHistorie)) {
-            rekening.saldoHistorie = [];
-        }
+        const bestaandSaldo = rekening.saldoHistorie.find(function(moment) {
+            if (moment.afgesloten === true) return false;
+            if (moment.periodeSleutel === periodeSleutel) return true;
 
-        const bestaandSaldo = rekening.saldoHistorie.find(
-            function(moment) {
-                return moment.automatisch === true ||
-                    (!moment.datum && moment.maand === maandSleutel);
-            }
-        );
+            // Compatibiliteit met automatische opnames uit oudere versies.
+            return moment.automatisch === true &&
+                moment.datum &&
+                moment.datum >= periodeSleutel &&
+                moment.datum <= vandaagSleutel;
+        });
 
         if (bestaandSaldo) {
-            bestaandSaldo.bedrag =
-                Number(rekening.bedrag) || 0;
-            bestaandSaldo.datum =
-                vandaag.getFullYear() + "-" +
-                String(vandaag.getMonth() + 1).padStart(2, "0") + "-" +
-                String(vandaag.getDate()).padStart(2, "0");
+            bestaandSaldo.bedrag = Number(rekening.bedrag) || 0;
+            bestaandSaldo.datum = vandaagSleutel;
+            bestaandSaldo.maand = maandSleutel;
+            bestaandSaldo.periodeSleutel = periodeSleutel;
             bestaandSaldo.automatisch = true;
+            bestaandSaldo.afgesloten = false;
         } else {
             rekening.saldoHistorie.push({
                 maand: maandSleutel,
-                datum: vandaag.getFullYear() + "-" +
-                    String(vandaag.getMonth() + 1).padStart(2, "0") + "-" +
-                    String(vandaag.getDate()).padStart(2, "0"),
+                periodeSleutel: periodeSleutel,
+                datum: vandaagSleutel,
                 bedrag: Number(rekening.bedrag) || 0,
-                automatisch: true
+                automatisch: true,
+                afgesloten: false
             });
         }
-
     });
 
-    // Bestaande totale vermogenshistorie behouden
+    // Bestaande totale vermogenshistorie behouden.
     const bestaandMoment = historie.find(function(moment) {
-
         const datumMoment = new Date(moment.datum);
-
         return (
             datumMoment.getFullYear() === vandaag.getFullYear() &&
             datumMoment.getMonth() === vandaag.getMonth() &&
             datumMoment.getDate() === vandaag.getDate()
         );
-
     });
 
     if (bestaandMoment) {
-
         bestaandMoment.bedrag = totaal;
-
     } else {
-
-        historie.push({
-            datum: vandaag.toISOString(),
-            bedrag: totaal
-        });
-
+        historie.push({ datum: vandaag.toISOString(), bedrag: totaal });
     }
 
-    // Beide gegevens opslaan
     slaRekeningenOp();
     slaHistorieOp();
-
     toonHistorie();
     tekenGrafiek();
-
 }
 
 function vraagVermogensMomentOpslaan() {
