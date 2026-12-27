@@ -5013,16 +5013,14 @@ function iuRender() {
     vrijEl.classList.toggle("negatief", vrij < 0);
 }
 function iuVoegToe(type) {
-    const naam = prompt("Naam van de post:");
-    if (naam === null || !naam.trim()) return;
-    const invoer = prompt(`Maandelijks bedrag voor ${naam.trim()} (in euro):`, "0");
-    if (invoer === null) return;
-    const bedrag = iuParseBedrag(invoer);
-    if (bedrag === null) { alert("Vul een geldig bedrag in."); return; }
-    iuGegevens[type].push({ naam: naam.trim(), bedrag }); iuBewaar(); iuRender();
+    iuOpenPostPopup(type, null);
 }
 function iuWijzig(type, index) {
-    const item = iuGegevens[type][index];
+    iuOpenPostPopup(type, index);
+}
+function iuOpenPostPopup(type, index) {
+    const isNieuw = index === null;
+    const item = isNieuw ? { naam: "", bedrag: 0 } : iuGegevens[type][index];
     if (!item) return;
 
     const overlay = document.createElement("div");
@@ -5037,11 +5035,14 @@ function iuWijzig(type, index) {
     const titel = document.createElement("div");
     titel.className = "rekening-popup-titel";
     titel.id = "iu-popup-titel";
-    titel.textContent = "Post bewerken";
+    const typeNaam = type === "inkomsten" ? "inkomst" : type === "uitgaven" ? "uitgave" : "spaarpost";
+    titel.textContent = isNieuw ? "Nieuwe post toevoegen" : "Post bewerken";
 
     const subtitel = document.createElement("div");
     subtitel.className = "rekening-popup-subtitel";
-    subtitel.textContent = "Pas de gegevens van deze post aan.";
+    subtitel.textContent = isNieuw
+        ? `Voeg een nieuwe ${typeNaam} toe.`
+        : "Pas de gegevens van deze post aan.";
 
     const naamGroep = document.createElement("div");
     naamGroep.className = "formulier-groep";
@@ -5084,12 +5085,16 @@ function iuWijzig(type, index) {
     opslaan.textContent = "Opslaan";
     knoppen.append(annuleren, opslaan);
 
-    const verwijderen = document.createElement("button");
-    verwijderen.type = "button";
-    verwijderen.className = "danger-button";
-    verwijderen.textContent = `Verwijder ${type === "inkomsten" ? "inkomen" : type === "uitgaven" ? "uitgave" : "spaarpost"}`;
+    let verwijderen = null;
+    if (!isNieuw) {
+        verwijderen = document.createElement("button");
+        verwijderen.type = "button";
+        verwijderen.className = "danger-button";
+        verwijderen.textContent = `Verwijder ${type === "inkomsten" ? "inkomen" : type === "uitgaven" ? "uitgave" : "spaarpost"}`;
+    }
 
-    popup.append(titel, subtitel, naamGroep, bedragGroep, knoppen, verwijderen);
+    popup.append(titel, subtitel, naamGroep, bedragGroep, knoppen);
+    if (verwijderen) popup.appendChild(verwijderen);
     overlay.appendChild(popup);
     document.body.appendChild(overlay);
 
@@ -5120,23 +5125,29 @@ function iuWijzig(type, index) {
             bedragInput.focus();
             return;
         }
-        iuGegevens[type][index] = { ...item, naam, bedrag };
+        if (isNieuw) {
+            iuGegevens[type].push({ naam, bedrag });
+        } else {
+            iuGegevens[type][index] = { ...item, naam, bedrag };
+        }
         iuBewaar();
         sluiten();
         iuRender();
     });
 
-    verwijderen.addEventListener("click", () => {
-        if (!confirm(`Wil je '${item.naam}' verwijderen?`)) return;
-        iuGegevens[type].splice(index, 1);
-        iuBewaar();
-        sluiten();
-        iuRender();
-    });
+    if (verwijderen) {
+        verwijderen.addEventListener("click", () => {
+            if (!confirm(`Wil je '${item.naam}' verwijderen?`)) return;
+            iuGegevens[type].splice(index, 1);
+            iuBewaar();
+            sluiten();
+            iuRender();
+        });
+    }
 
     setTimeout(() => {
         naamInput.focus();
-        naamInput.select();
+        if (!isNieuw) naamInput.select();
     }, 50);
 }
 
