@@ -664,7 +664,10 @@ function backupDownloaden() {
                 localStorage.getItem("mijnVermogenHistorieTonen") || "false",
 
             mijnVermogenPercentageVerschillenTonen:
-                localStorage.getItem("mijnVermogenPercentageVerschillenTonen") || "true"
+                localStorage.getItem("mijnVermogenPercentageVerschillenTonen") || "true",
+
+            saldootjeInkomenUitgaven:
+                localStorage.getItem("saldootjeInkomenUitgaven") || "null"
         }
     };
 
@@ -742,6 +745,16 @@ function backupTerugzetten() {
                 gegevens.mijnVermogenPercentageVerschillenTonen === undefined
                     ? "true"
                     : String(gegevens.mijnVermogenPercentageVerschillenTonen);
+            const inkomenUitgavenBackup = gegevens.saldootjeInkomenUitgaven === undefined
+                ? null
+                : JSON.parse(String(gegevens.saldootjeInkomenUitgaven));
+
+            if (inkomenUitgavenBackup !== null && (typeof inkomenUitgavenBackup !== "object" ||
+                !Array.isArray(inkomenUitgavenBackup.inkomsten) ||
+                !Array.isArray(inkomenUitgavenBackup.uitgaven) ||
+                !Array.isArray(inkomenUitgavenBackup.sparen))) {
+                throw new Error("Ongeldige gegevens voor Inkomen & uitgaven.");
+            }
 
             if (
                 !Array.isArray(rekeningenBackup) ||
@@ -782,6 +795,11 @@ function backupTerugzetten() {
                 "mijnVermogenPercentageVerschillenTonen",
                 percentageVerschillenTonenBackup
             );
+            if (inkomenUitgavenBackup === null) {
+                localStorage.removeItem("saldootjeInkomenUitgaven");
+            } else {
+                localStorage.setItem("saldootjeInkomenUitgaven", JSON.stringify(inkomenUitgavenBackup));
+            }
 
             alert(
                 "Backup teruggezet! Saldootje wordt opnieuw geladen."
@@ -4901,3 +4919,118 @@ window.addEventListener(
     "resize",
     tekenGrafiek
 );
+
+
+/*
+ * ==========================================
+ * INKOMEN & UITGAVEN — EENMALIG MAANDOVERZICHT
+ * Volledig zelfstandig naast de vermogensadministratie.
+ * Geen maandhistorie, geen startdag, geen koppeling met rekeningen.
+ * ==========================================
+ */
+const IU_STORAGE_KEY = "saldootjeInkomenUitgaven";
+const IU_STANDAARD = {
+    inkomsten: [{ naam: "Salaris", bedrag: 0 }, { naam: "Overige inkomsten", bedrag: 0 }],
+    uitgaven: [
+        { naam: "Wonen", bedrag: 0 }, { naam: "Energie & water", bedrag: 0 },
+        { naam: "Boodschappen", bedrag: 0 }, { naam: "Auto & vervoer", bedrag: 0 },
+        { naam: "Verzekeringen", bedrag: 0 }, { naam: "Gezin", bedrag: 0 },
+        { naam: "Abonnementen", bedrag: 0 }, { naam: "Vrije tijd", bedrag: 0 },
+        { naam: "Overig", bedrag: 0 }
+    ],
+    sparen: [{ naam: "Sparen", bedrag: 0 }]
+};
+let iuGegevens = iuLaad();
+
+function iuLaad() {
+    try {
+        const data = JSON.parse(localStorage.getItem(IU_STORAGE_KEY));
+        if (data && Array.isArray(data.inkomsten) && Array.isArray(data.uitgaven) && Array.isArray(data.sparen)) {
+            return data;
+        }
+    } catch (e) { console.warn("Inkomen & uitgaven kon niet worden geladen.", e); }
+    return JSON.parse(JSON.stringify(IU_STANDAARD));
+}
+function iuBewaar() {
+    localStorage.setItem(IU_STORAGE_KEY, JSON.stringify(iuGegevens));
+}
+function iuEuro(bedrag) {
+    return new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(Number(bedrag) || 0);
+}
+function iuSom(type) {
+    return iuGegevens[type].reduce((t, item) => t + (Number(item.bedrag) || 0), 0);
+}
+function iuRender() {
+    ["inkomsten", "uitgaven", "sparen"].forEach(type => {
+        const lijst = document.getElementById(`iu-lijst-${type}`);
+        if (!lijst) return;
+        lijst.replaceChildren();
+        iuGegevens[type].forEach((item, index) => {
+            const rij = document.createElement("div");
+            rij.className = "iu-rij";
+            const naam = document.createElement("span");
+            naam.className = "iu-naam"; naam.textContent = item.naam;
+            const bedrag = document.createElement("strong");
+            bedrag.className = "iu-bedrag"; bedrag.textContent = iuEuro(item.bedrag);
+            const acties = document.createElement("div"); acties.className = "iu-acties";
+            const wijzigen = document.createElement("button"); wijzigen.type = "button"; wijzigen.className = "iu-icon-button";
+            wijzigen.textContent = "✎"; wijzigen.setAttribute("aria-label", `Wijzig ${item.naam}`);
+            wijzigen.addEventListener("click", () => iuWijzig(type, index));
+            const verwijderen = document.createElement("button"); verwijderen.type = "button"; verwijderen.className = "iu-icon-button iu-delete";
+            verwijderen.textContent = "×"; verwijderen.setAttribute("aria-label", `Verwijder ${item.naam}`);
+            verwijderen.addEventListener("click", () => iuVerwijder(type, index));
+            acties.append(wijzigen, verwijderen); rij.append(naam, bedrag, acties); lijst.appendChild(rij);
+        });
+        document.getElementById(`iu-subtotaal-${type}`).textContent = iuEuro(iuSom(type));
+    });
+    const inkomsten = iuSom("inkomsten"), uitgaven = iuSom("uitgaven"), sparen = iuSom("sparen");
+    document.getElementById("iu-totaal-inkomsten").textContent = iuEuro(inkomsten);
+    document.getElementById("iu-totaal-uitgaven").textContent = iuEuro(uitgaven);
+    document.getElementById("iu-totaal-sparen").textContent = iuEuro(sparen);
+    const vrij = inkomsten - uitgaven - sparen;
+    const vrijEl = document.getElementById("iu-vrij-besteedbaar");
+    vrijEl.textContent = iuEuro(vrij); vrijEl.classList.toggle("negatief", vrij < 0);
+}
+function iuVoegToe(type) {
+    const naam = prompt("Naam van de post:");
+    if (naam === null || !naam.trim()) return;
+    const invoer = prompt(`Maandelijks bedrag voor ${naam.trim()} (in euro):`, "0");
+    if (invoer === null) return;
+    const bedrag = iuParseBedrag(invoer);
+    if (bedrag === null) { alert("Vul een geldig bedrag in."); return; }
+    iuGegevens[type].push({ naam: naam.trim(), bedrag }); iuBewaar(); iuRender();
+}
+function iuWijzig(type, index) {
+    const item = iuGegevens[type][index]; if (!item) return;
+    const naam = prompt("Naam van de post:", item.naam);
+    if (naam === null || !naam.trim()) return;
+    const invoer = prompt(`Maandelijks bedrag voor ${naam.trim()} (in euro):`, String(item.bedrag).replace(".", ","));
+    if (invoer === null) return;
+    const bedrag = iuParseBedrag(invoer);
+    if (bedrag === null) { alert("Vul een geldig bedrag in."); return; }
+    iuGegevens[type][index] = { naam: naam.trim(), bedrag }; iuBewaar(); iuRender();
+}
+function iuVerwijder(type, index) {
+    const item = iuGegevens[type][index]; if (!item) return;
+    if (!confirm(`Wil je '${item.naam}' verwijderen?`)) return;
+    iuGegevens[type].splice(index, 1); iuBewaar(); iuRender();
+}
+function iuParseBedrag(waarde) {
+    let tekst = String(waarde).trim().replace(/\s/g, "").replace(/€/g, "");
+    if (!tekst) return null;
+    if (tekst.includes(",")) {
+        tekst = tekst.replace(/\./g, "").replace(",", ".");
+    } else if (/^\d{1,3}(\.\d{3})+$/.test(tekst)) {
+        tekst = tekst.replace(/\./g, "");
+    }
+    const getal = Number(tekst);
+    return Number.isFinite(getal) && getal >= 0 ? Math.round(getal * 100) / 100 : null;
+}
+function wisselAppPagina(pagina) {
+    const inkomen = pagina === "inkomen";
+    document.getElementById("pagina-vermogen").hidden = inkomen;
+    document.getElementById("pagina-inkomen").hidden = !inkomen;
+    document.getElementById("tab-vermogen").classList.toggle("active", !inkomen);
+    document.getElementById("tab-inkomen").classList.toggle("active", inkomen);
+    if (inkomen) iuRender();
+}
