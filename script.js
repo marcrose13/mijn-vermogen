@@ -753,7 +753,7 @@ function backupTerugzetten() {
                 !Array.isArray(inkomenUitgavenBackup.inkomsten) ||
                 !Array.isArray(inkomenUitgavenBackup.uitgaven) ||
                 !Array.isArray(inkomenUitgavenBackup.sparen))) {
-                throw new Error("Ongeldige gegevens voor Inkomen & uitgaven.");
+                throw new Error("Ongeldige gegevens voor het Budgetoverzicht.");
             }
 
             if (
@@ -4923,7 +4923,7 @@ window.addEventListener(
 
 /*
  * ==========================================
- * INKOMEN & UITGAVEN — EENMALIG MAANDOVERZICHT
+ * BUDGETOVERZICHT — EENMALIG MAANDOVERZICHT
  * Volledig zelfstandig naast de vermogensadministratie.
  * Geen maandhistorie, geen startdag, geen koppeling met rekeningen.
  * ==========================================
@@ -4948,7 +4948,7 @@ function iuLaad() {
         if (data && Array.isArray(data.inkomsten) && Array.isArray(data.uitgaven) && Array.isArray(data.sparen)) {
             return data;
         }
-    } catch (e) { console.warn("Inkomen & uitgaven kon niet worden geladen.", e); }
+    } catch (e) { console.warn("Budgetoverzicht kon niet worden geladen.", e); }
     return JSON.parse(JSON.stringify(IU_STANDAARD));
 }
 function iuBewaar() {
