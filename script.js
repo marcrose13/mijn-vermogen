@@ -4960,8 +4960,6 @@ function iuEuro(bedrag) {
 function iuSom(type) {
     return iuGegevens[type].reduce((t, item) => t + (Number(item.bedrag) || 0), 0);
 }
-let iuMenuSluitListenerActief = false;
-
 function iuRender() {
     ["inkomsten", "uitgaven", "sparen"].forEach(type => {
         const lijst = document.getElementById(`iu-lijst-${type}`);
@@ -4980,62 +4978,22 @@ function iuRender() {
             bedrag.className = "iu-bedrag";
             bedrag.textContent = iuEuro(item.bedrag);
 
-            // Eén potloodknop met een compact actiemenu, in de stijl van Vermogen.
+            // Eén potloodknop; bewerken opent dezelfde soort popup als bij een rekening.
             const wrapper = document.createElement("div");
             wrapper.className = "iu-menu-wrapper";
 
-            const menuKnop = document.createElement("button");
-            menuKnop.type = "button";
-            menuKnop.className = "iu-menu-button";
-            menuKnop.setAttribute("aria-label", `Opties voor ${item.naam}`);
-            menuKnop.setAttribute("aria-haspopup", "true");
-            menuKnop.setAttribute("aria-expanded", "false");
-            menuKnop.innerHTML = `
+            const bewerkKnop = document.createElement("button");
+            bewerkKnop.type = "button";
+            bewerkKnop.className = "iu-menu-button";
+            bewerkKnop.setAttribute("aria-label", `Bewerk ${item.naam}`);
+            bewerkKnop.title = "Bewerken";
+            bewerkKnop.innerHTML = `
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M5 16.8V20h3.2L18.9 9.3l-3.2-3.2L5 16.8Zm13.8-9.1 1.1-1.1a1.7 1.7 0 0 0 0-2.4l-.1-.1a1.7 1.7 0 0 0-2.4 0l-1.1 1.1 2.5 2.5Z"/>
                 </svg>`;
+            bewerkKnop.addEventListener("click", () => iuWijzig(type, index));
 
-            const menu = document.createElement("div");
-            menu.className = "iu-menu";
-            menu.hidden = true;
-
-            const bewerken = document.createElement("button");
-            bewerken.type = "button";
-            bewerken.className = "iu-menu-item";
-            bewerken.textContent = "Bewerken";
-            bewerken.addEventListener("click", () => {
-                menu.hidden = true;
-                menuKnop.setAttribute("aria-expanded", "false");
-                iuWijzig(type, index);
-            });
-
-            const verwijderen = document.createElement("button");
-            verwijderen.type = "button";
-            verwijderen.className = "iu-menu-item iu-menu-item-danger";
-            verwijderen.textContent = "Verwijderen";
-            verwijderen.addEventListener("click", () => {
-                menu.hidden = true;
-                menuKnop.setAttribute("aria-expanded", "false");
-                iuVerwijder(type, index);
-            });
-
-            menu.append(bewerken, verwijderen);
-            menuKnop.addEventListener("click", event => {
-                event.stopPropagation();
-                const wordtGeopend = menu.hidden;
-
-                document.querySelectorAll(".iu-menu").forEach(andereMenu => {
-                    andereMenu.hidden = true;
-                });
-                document.querySelectorAll(".iu-menu-button").forEach(andereKnop => {
-                    andereKnop.setAttribute("aria-expanded", "false");
-                });
-
-                menu.hidden = !wordtGeopend;
-                menuKnop.setAttribute("aria-expanded", String(wordtGeopend));
-            });
-
-            wrapper.append(menuKnop, menu);
+            wrapper.appendChild(bewerkKnop);
             rij.append(naam, bedrag, wrapper);
             lijst.appendChild(rij);
         });
@@ -5043,23 +5001,7 @@ function iuRender() {
         document.getElementById(`iu-subtotaal-${type}`).textContent = iuEuro(iuSom(type));
     });
 
-    if (!iuMenuSluitListenerActief) {
-        document.addEventListener("click", event => {
-            if (event.target.closest(".iu-menu-wrapper")) return;
-            document.querySelectorAll(".iu-menu").forEach(menu => menu.hidden = true);
-            document.querySelectorAll(".iu-menu-button").forEach(knop => {
-                knop.setAttribute("aria-expanded", "false");
-            });
-        });
-        document.addEventListener("keydown", event => {
-            if (event.key !== "Escape") return;
-            document.querySelectorAll(".iu-menu").forEach(menu => menu.hidden = true);
-            document.querySelectorAll(".iu-menu-button").forEach(knop => {
-                knop.setAttribute("aria-expanded", "false");
-            });
-        });
-        iuMenuSluitListenerActief = true;
-    }
+
 
     const inkomsten = iuSom("inkomsten"), uitgaven = iuSom("uitgaven"), sparen = iuSom("sparen");
     document.getElementById("iu-totaal-inkomsten").textContent = iuEuro(inkomsten);
@@ -5080,20 +5022,124 @@ function iuVoegToe(type) {
     iuGegevens[type].push({ naam: naam.trim(), bedrag }); iuBewaar(); iuRender();
 }
 function iuWijzig(type, index) {
-    const item = iuGegevens[type][index]; if (!item) return;
-    const naam = prompt("Naam van de post:", item.naam);
-    if (naam === null || !naam.trim()) return;
-    const invoer = prompt(`Maandelijks bedrag voor ${naam.trim()} (in euro):`, String(item.bedrag).replace(".", ","));
-    if (invoer === null) return;
-    const bedrag = iuParseBedrag(invoer);
-    if (bedrag === null) { alert("Vul een geldig bedrag in."); return; }
-    iuGegevens[type][index] = { naam: naam.trim(), bedrag }; iuBewaar(); iuRender();
+    const item = iuGegevens[type][index];
+    if (!item) return;
+
+    const overlay = document.createElement("div");
+    overlay.className = "rekening-popup-overlay iu-popup-overlay";
+
+    const popup = document.createElement("div");
+    popup.className = "rekening-popup iu-popup";
+    popup.setAttribute("role", "dialog");
+    popup.setAttribute("aria-modal", "true");
+    popup.setAttribute("aria-labelledby", "iu-popup-titel");
+
+    const titel = document.createElement("div");
+    titel.className = "rekening-popup-titel";
+    titel.id = "iu-popup-titel";
+    titel.textContent = "Post bewerken";
+
+    const subtitel = document.createElement("div");
+    subtitel.className = "rekening-popup-subtitel";
+    subtitel.textContent = "Pas de gegevens van deze post aan.";
+
+    const naamGroep = document.createElement("div");
+    naamGroep.className = "formulier-groep";
+    const naamLabel = document.createElement("label");
+    naamLabel.className = "formulier-label";
+    naamLabel.textContent = "Naam";
+    const naamInput = document.createElement("input");
+    naamInput.className = "formulier-input";
+    naamInput.type = "text";
+    naamInput.value = item.naam;
+    naamInput.autocomplete = "off";
+    naamGroep.append(naamLabel, naamInput);
+
+    const bedragGroep = document.createElement("div");
+    bedragGroep.className = "formulier-groep";
+    const bedragLabel = document.createElement("label");
+    bedragLabel.className = "formulier-label";
+    bedragLabel.textContent = "Maandelijks bedrag";
+    const bedragInput = document.createElement("input");
+    bedragInput.className = "formulier-input";
+    bedragInput.type = "text";
+    bedragInput.inputMode = "decimal";
+    bedragInput.value = new Intl.NumberFormat("nl-NL", {
+        minimumFractionDigits: 2, maximumFractionDigits: 2
+    }).format(Number(item.bedrag) || 0);
+    bedragInput.autocomplete = "off";
+    bedragGroep.append(bedragLabel, bedragInput);
+
+    const knoppen = document.createElement("div");
+    knoppen.className = "popup-knoppen";
+
+    const annuleren = document.createElement("button");
+    annuleren.type = "button";
+    annuleren.className = "secondary-button";
+    annuleren.textContent = "Annuleren";
+
+    const opslaan = document.createElement("button");
+    opslaan.type = "button";
+    opslaan.className = "primary-button";
+    opslaan.textContent = "Opslaan";
+    knoppen.append(annuleren, opslaan);
+
+    const verwijderen = document.createElement("button");
+    verwijderen.type = "button";
+    verwijderen.className = "danger-button";
+    verwijderen.textContent = `Verwijder ${type === "inkomsten" ? "inkomen" : type === "uitgaven" ? "uitgave" : "spaarpost"}`;
+
+    popup.append(titel, subtitel, naamGroep, bedragGroep, knoppen, verwijderen);
+    overlay.appendChild(popup);
+    document.body.appendChild(overlay);
+
+    function sluiten() {
+        overlay.remove();
+        document.removeEventListener("keydown", escapeSluiten);
+    }
+    function escapeSluiten(event) {
+        if (event.key === "Escape") sluiten();
+    }
+
+    annuleren.addEventListener("click", sluiten);
+    overlay.addEventListener("click", event => {
+        if (event.target === overlay) sluiten();
+    });
+    document.addEventListener("keydown", escapeSluiten);
+
+    opslaan.addEventListener("click", () => {
+        const naam = naamInput.value.trim();
+        const bedrag = iuParseBedrag(bedragInput.value);
+        if (!naam) {
+            alert("Vul een naam in.");
+            naamInput.focus();
+            return;
+        }
+        if (bedrag === null) {
+            alert("Vul een geldig bedrag in.");
+            bedragInput.focus();
+            return;
+        }
+        iuGegevens[type][index] = { ...item, naam, bedrag };
+        iuBewaar();
+        sluiten();
+        iuRender();
+    });
+
+    verwijderen.addEventListener("click", () => {
+        if (!confirm(`Wil je '${item.naam}' verwijderen?`)) return;
+        iuGegevens[type].splice(index, 1);
+        iuBewaar();
+        sluiten();
+        iuRender();
+    });
+
+    setTimeout(() => {
+        naamInput.focus();
+        naamInput.select();
+    }, 50);
 }
-function iuVerwijder(type, index) {
-    const item = iuGegevens[type][index]; if (!item) return;
-    if (!confirm(`Wil je '${item.naam}' verwijderen?`)) return;
-    iuGegevens[type].splice(index, 1); iuBewaar(); iuRender();
-}
+
 function iuParseBedrag(waarde) {
     let tekst = String(waarde).trim().replace(/\s/g, "").replace(/€/g, "");
     if (!tekst) return null;
