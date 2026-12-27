@@ -4960,36 +4960,115 @@ function iuEuro(bedrag) {
 function iuSom(type) {
     return iuGegevens[type].reduce((t, item) => t + (Number(item.bedrag) || 0), 0);
 }
+let iuMenuSluitListenerActief = false;
+
 function iuRender() {
     ["inkomsten", "uitgaven", "sparen"].forEach(type => {
         const lijst = document.getElementById(`iu-lijst-${type}`);
         if (!lijst) return;
         lijst.replaceChildren();
+
         iuGegevens[type].forEach((item, index) => {
             const rij = document.createElement("div");
             rij.className = "iu-rij";
+
             const naam = document.createElement("span");
-            naam.className = "iu-naam"; naam.textContent = item.naam;
+            naam.className = "iu-naam";
+            naam.textContent = item.naam;
+
             const bedrag = document.createElement("strong");
-            bedrag.className = "iu-bedrag"; bedrag.textContent = iuEuro(item.bedrag);
-            const acties = document.createElement("div"); acties.className = "iu-acties";
-            const wijzigen = document.createElement("button"); wijzigen.type = "button"; wijzigen.className = "iu-icon-button";
-            wijzigen.textContent = "✎"; wijzigen.setAttribute("aria-label", `Wijzig ${item.naam}`);
-            wijzigen.addEventListener("click", () => iuWijzig(type, index));
-            const verwijderen = document.createElement("button"); verwijderen.type = "button"; verwijderen.className = "iu-icon-button iu-delete";
-            verwijderen.textContent = "×"; verwijderen.setAttribute("aria-label", `Verwijder ${item.naam}`);
-            verwijderen.addEventListener("click", () => iuVerwijder(type, index));
-            acties.append(wijzigen, verwijderen); rij.append(naam, bedrag, acties); lijst.appendChild(rij);
+            bedrag.className = "iu-bedrag";
+            bedrag.textContent = iuEuro(item.bedrag);
+
+            // Eén potloodknop met een compact actiemenu, in de stijl van Vermogen.
+            const wrapper = document.createElement("div");
+            wrapper.className = "iu-menu-wrapper";
+
+            const menuKnop = document.createElement("button");
+            menuKnop.type = "button";
+            menuKnop.className = "iu-menu-button";
+            menuKnop.setAttribute("aria-label", `Opties voor ${item.naam}`);
+            menuKnop.setAttribute("aria-haspopup", "true");
+            menuKnop.setAttribute("aria-expanded", "false");
+            menuKnop.innerHTML = `
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 16.8V20h3.2L18.9 9.3l-3.2-3.2L5 16.8Zm13.8-9.1 1.1-1.1a1.7 1.7 0 0 0 0-2.4l-.1-.1a1.7 1.7 0 0 0-2.4 0l-1.1 1.1 2.5 2.5Z"/>
+                </svg>`;
+
+            const menu = document.createElement("div");
+            menu.className = "iu-menu";
+            menu.hidden = true;
+
+            const bewerken = document.createElement("button");
+            bewerken.type = "button";
+            bewerken.className = "iu-menu-item";
+            bewerken.textContent = "Bewerken";
+            bewerken.addEventListener("click", () => {
+                menu.hidden = true;
+                menuKnop.setAttribute("aria-expanded", "false");
+                iuWijzig(type, index);
+            });
+
+            const verwijderen = document.createElement("button");
+            verwijderen.type = "button";
+            verwijderen.className = "iu-menu-item iu-menu-item-danger";
+            verwijderen.textContent = "Verwijderen";
+            verwijderen.addEventListener("click", () => {
+                menu.hidden = true;
+                menuKnop.setAttribute("aria-expanded", "false");
+                iuVerwijder(type, index);
+            });
+
+            menu.append(bewerken, verwijderen);
+            menuKnop.addEventListener("click", event => {
+                event.stopPropagation();
+                const wordtGeopend = menu.hidden;
+
+                document.querySelectorAll(".iu-menu").forEach(andereMenu => {
+                    andereMenu.hidden = true;
+                });
+                document.querySelectorAll(".iu-menu-button").forEach(andereKnop => {
+                    andereKnop.setAttribute("aria-expanded", "false");
+                });
+
+                menu.hidden = !wordtGeopend;
+                menuKnop.setAttribute("aria-expanded", String(wordtGeopend));
+            });
+
+            wrapper.append(menuKnop, menu);
+            rij.append(naam, bedrag, wrapper);
+            lijst.appendChild(rij);
         });
+
         document.getElementById(`iu-subtotaal-${type}`).textContent = iuEuro(iuSom(type));
     });
+
+    if (!iuMenuSluitListenerActief) {
+        document.addEventListener("click", event => {
+            if (event.target.closest(".iu-menu-wrapper")) return;
+            document.querySelectorAll(".iu-menu").forEach(menu => menu.hidden = true);
+            document.querySelectorAll(".iu-menu-button").forEach(knop => {
+                knop.setAttribute("aria-expanded", "false");
+            });
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key !== "Escape") return;
+            document.querySelectorAll(".iu-menu").forEach(menu => menu.hidden = true);
+            document.querySelectorAll(".iu-menu-button").forEach(knop => {
+                knop.setAttribute("aria-expanded", "false");
+            });
+        });
+        iuMenuSluitListenerActief = true;
+    }
+
     const inkomsten = iuSom("inkomsten"), uitgaven = iuSom("uitgaven"), sparen = iuSom("sparen");
     document.getElementById("iu-totaal-inkomsten").textContent = iuEuro(inkomsten);
     document.getElementById("iu-totaal-uitgaven").textContent = iuEuro(uitgaven);
     document.getElementById("iu-totaal-sparen").textContent = iuEuro(sparen);
     const vrij = inkomsten - uitgaven - sparen;
     const vrijEl = document.getElementById("iu-vrij-besteedbaar");
-    vrijEl.textContent = iuEuro(vrij); vrijEl.classList.toggle("negatief", vrij < 0);
+    vrijEl.textContent = iuEuro(vrij);
+    vrijEl.classList.toggle("negatief", vrij < 0);
 }
 function iuVoegToe(type) {
     const naam = prompt("Naam van de post:");
