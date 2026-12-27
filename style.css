@@ -2038,3 +2038,11 @@ h2 {
 .inkomen-voetnoot { margin:4px 5px 18px; color:var(--color-text-secondary); font-size:12px; line-height:1.5; text-align:center; }
 .iu-lijst:empty::after { content:'Nog geen posten toegevoegd.'; display:block; padding:14px 0; color:var(--color-text-secondary); font-size:13px; }
 @media (max-width:420px) { .app-tab { font-size:12px; } .inkomen-hoofdbedrag { font-size:32px; } .inkomen-samenvatting-grid strong { font-size:16px; } }
+
+
+/* Inkomen & uitgaven: bewerkvenster volgt dezelfde vormgeving als rekening bewerken. */
+.iu-popup-overlay { z-index: 10001; }
+.iu-popup { max-height: calc(100dvh - 40px); overflow-y: auto; }
+.iu-popup .formulier-groep { margin-bottom: 12px; }
+.iu-popup .formulier-input { margin-bottom: 0; }
+.iu-popup .danger-button { margin-top: 18px; }
