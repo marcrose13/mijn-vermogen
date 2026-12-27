@@ -98,7 +98,12 @@
     </button>
 
 </div>
+<nav class="app-navigatie" aria-label="Hoofdnavigatie">
+    <button type="button" class="app-tab active" id="tab-vermogen" onclick="wisselAppPagina('vermogen')">Vermogen</button>
+    <button type="button" class="app-tab" id="tab-inkomen" onclick="wisselAppPagina('inkomen')">Inkomen &amp; uitgaven</button>
+</nav>
 
+<div id="pagina-vermogen">
 <div class="vermogen-overzicht">
 
 <!-- TOTAAL VERMOGEN -->
@@ -290,9 +295,44 @@
     </button>
 
 </section>
+</div> <!-- einde pagina-vermogen -->
 
+<section id="pagina-inkomen" class="inkomen-pagina" hidden>
+    <section class="section inkomen-intro">
+        <div class="inkomen-kicker">MAANDELIJKS OVERZICHT</div>
+        <h2>Inkomen &amp; uitgaven</h2>
+        <p>Een globaal overzicht van wat er binnenkomt en waar je geld naartoe gaat. Je hoeft dit niet iedere maand bij te houden.</p>
+    </section>
 
-</div>
+    <section class="section inkomen-samenvatting">
+        <div class="inkomen-samenvatting-label">Netto inkomen</div>
+        <div id="iu-totaal-inkomsten" class="inkomen-hoofdbedrag">€ 0,00</div>
+        <div class="inkomen-samenvatting-grid">
+            <div><span>Uitgaven</span><strong id="iu-totaal-uitgaven">€ 0,00</strong></div>
+            <div><span>Sparen</span><strong id="iu-totaal-sparen">€ 0,00</strong></div>
+        </div>
+        <div class="inkomen-vrij-box"><span>Vrij besteedbaar</span><strong id="iu-vrij-besteedbaar">€ 0,00</strong></div>
+    </section>
+
+    <section class="section inkomen-categorie-section">
+        <div class="inkomen-section-heading"><h2>Inkomsten</h2><button type="button" class="inkomen-add-button" onclick="iuVoegToe('inkomsten')">+ Toevoegen</button></div>
+        <div id="iu-lijst-inkomsten" class="iu-lijst"></div>
+        <div class="iu-subtotaal"><span>Totaal inkomsten</span><strong id="iu-subtotaal-inkomsten">€ 0,00</strong></div>
+    </section>
+
+    <section class="section inkomen-categorie-section">
+        <div class="inkomen-section-heading"><h2>Uitgaven</h2><button type="button" class="inkomen-add-button" onclick="iuVoegToe('uitgaven')">+ Toevoegen</button></div>
+        <div id="iu-lijst-uitgaven" class="iu-lijst"></div>
+        <div class="iu-subtotaal"><span>Totaal uitgaven</span><strong id="iu-subtotaal-uitgaven">€ 0,00</strong></div>
+    </section>
+
+    <section class="section inkomen-categorie-section">
+        <div class="inkomen-section-heading"><h2>Sparen</h2><button type="button" class="inkomen-add-button" onclick="iuVoegToe('sparen')">+ Toevoegen</button></div>
+        <div id="iu-lijst-sparen" class="iu-lijst"></div>
+        <div class="iu-subtotaal"><span>Totaal sparen</span><strong id="iu-subtotaal-sparen">€ 0,00</strong></div>
+    </section>
+    <p class="inkomen-voetnoot">Dit overzicht staat volledig los van je vermogensrekeningen en -historie. Bedragen zijn indicatief en worden alleen aangepast wanneer je ze zelf wijzigt.</p>
+</section>
 
 <script src="script.js"></script>
 
