@@ -4966,7 +4966,12 @@ function iuRender() {
         if (!lijst) return;
         lijst.replaceChildren();
 
-        iuGegevens[type].forEach((item, index) => {
+        // Toon iedere lijst van hoog naar laag op basis van het maandbedrag.
+        // De oorspronkelijke index blijft behouden voor bewerken en verwijderen.
+        iuGegevens[type]
+            .map((item, index) => ({ item, index }))
+            .sort((a, b) => (Number(b.item.bedrag) || 0) - (Number(a.item.bedrag) || 0))
+            .forEach(({ item, index }) => {
             const rij = document.createElement("div");
             rij.className = "iu-rij";
 
