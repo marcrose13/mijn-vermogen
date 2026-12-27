@@ -2040,7 +2040,7 @@ h2 {
 @media (max-width:420px) { .app-tab { font-size:12px; } .inkomen-hoofdbedrag { font-size:32px; } .inkomen-samenvatting-grid strong { font-size:16px; } }
 
 
-/* Inkomen & uitgaven: bewerkvenster volgt dezelfde vormgeving als rekening bewerken. */
+/* Budgetoverzicht: bewerkvenster volgt dezelfde vormgeving als rekening bewerken. */
 .iu-popup-overlay { z-index: 10001; }
 .iu-popup { max-height: calc(100dvh - 40px); overflow-y: auto; }
 .iu-popup .formulier-groep { margin-bottom: 12px; }
